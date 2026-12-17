@@ -1,0 +1,536 @@
+//Test case 35604 RAMP - 1 CAD Ex Event - US33402
+//Developer: Ghassan Almuradi
+//Date developed Dec 15, 2026
+
+//Test Case Steps
+//----------------
+//1.RAMP – Navigation – New EX Event 
+//2.Leave mandatory fields blank
+//Mandatory indicators visible
+//3.Click Save
+//Save blocked; error displayed
+//4.Populate mandatory fields
+//Fields validated
+//5.Click Save
+//========================================================================
+
+import { expect, test } from '@playwright/test';
+const TestData = require('./TestData.json');
+test('Login and access the RAMP module', async ({ page }) => {
+    test.setTimeout(180000);
+    // ======================================================
+    // STEP 1: LOGIN TO AFMIS
+    // ======================================================
+    console.log('STEP 1: Login to AFMIS');
+    await page.goto('https://afmis-test-portal.cloud.mil.ca/login');
+    await page
+        .locator('[data-test-id="login-info-username-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.username);
+    await page
+        .locator('[data-test-id="password-display-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.password);
+    await page
+        .locator('[data-test-id="login-info-submit-button"]')
+        .click();
+    console.log('SUCCESS: Login submitted');
+    // ======================================================
+    // STEP 2: OPEN RAMP MODULE
+    // ======================================================
+    console.log('STEP 2: Open RAMP');
+    const rampLink = page.getByRole('link', {
+        name: 'RAMP Resource Allocation'
+    });
+    await expect(rampLink).toBeVisible({
+        timeout: 30000
+    });
+    await rampLink.click();
+    console.log('SUCCESS: RAMP opened');
+    // ======================================================
+    // STEP 3: OPEN EVENTS
+    // ======================================================
+    console.log('STEP 3: Open Events');
+    const eventsLink = page.locator('[data-test="Events"]');
+    await expect(eventsLink).toBeVisible({
+        timeout: 30000
+    });
+    await eventsLink.click();
+    console.log('SUCCESS: Events opened');
+    // ======================================================
+    // STEP 4: CREATE NEW EX EVENT
+    // ======================================================
+    console.log('STEP 4: Create New Ex Event');
+    const newLink = page.locator('[data-test="New"]');
+    await expect(newLink).toBeVisible({
+        timeout: 30000
+    });
+    await newLink.click();
+    const newEvent = page.locator('[data-test="New Ex Event"]');
+    await expect(newEvent).toBeVisible({
+        timeout: 30000
+    });
+    await newEvent.click();
+    console.log('SUCCESS: New Ex Event opened');
+    // ======================================================
+    // STEP 5: VERIFY FORCE ELEMENTS IS DISABLED
+    // ======================================================
+    console.log('STEP 5: Verify Force Elements is disabled');
+    const masterEventLink = page.getByRole('link', {
+        name: 'New Master Event'
+    });
+    await expect(masterEventLink).toBeVisible({
+        timeout: 30000
+    });
+    const forceElementsLabel = page.locator('#tabEventItems');
+    const forceElementsControl = forceElementsLabel.locator(
+        'xpath=ancestor::*[@role="tab"][1]'
+    );
+    const forceElementsGrid = page.locator('#forceElementGrid');
+    await expect(forceElementsLabel).toBeVisible({
+        timeout: 15000
+    });
+    await expect(forceElementsControl).toBeDisabled({
+        timeout: 15000
+    });
+    await expect(forceElementsGrid).toBeHidden();
+    // Attempt to click disabled tab
+    await forceElementsLabel.click({ force: true });
+    await expect(forceElementsGrid).toBeHidden();
+    await expect(masterEventLink).toBeVisible();
+    console.log('SUCCESS: Force Elements is disabled');
+    // ======================================================
+    // STEP 6: CREATE MASTER EVENT
+    // ======================================================
+    console.log('STEP 6: Create Master Event');
+    const [masterPage] = await Promise.all([
+        page.waitForEvent('popup', {
+            timeout: 30000
+        }),
+        masterEventLink.click()
+    ]);
+    await masterPage.waitForLoadState('domcontentloaded');
+    await masterPage.bringToFront();
+    console.log('SUCCESS: Master Event popup opened');
+    // ======================================================
+    // STEP 6A: SELECT CLASSIFICATION
+    // ======================================================
+    const classificationDropdown = masterPage.locator(
+        '[data-test-id="classification-dropdownlist"]'
+    );
+    await classificationDropdown
+        .getByRole('button', { name: 'Select' })
+        .click();
+    await masterPage
+        .getByText('UNCLAS BLACK TEST', { exact: true })
+        .click();
+    console.log('SUCCESS: Classification selected');
+    // ======================================================
+    // STEP 6B: SELECT CAVEAT
+    // ======================================================
+    const masterCaveatDropdown = masterPage.locator(
+        '[data-test-id="caveat-dropdownlist"]'
+    );
+    await masterCaveatDropdown
+        .getByRole('button', { name: 'Select' })
+        .click();
+    await masterPage
+        .getByRole('option', {
+            name: 'NATO',
+            exact: true
+        })
+        .click();
+    console.log('SUCCESS: NATO selected');
+    // ======================================================
+    // STEP 6C: CREATE UNIQUE MASTER EVENT NAME
+    // ======================================================
+    const masterEventName = `GA Test ${Date.now()}`;
+    console.log('Master Event name:', masterEventName);
+    await masterPage
+        .getByRole('textbox', { name: '* Name' })
+        .fill(masterEventName);
+    console.log('SUCCESS: Master Event name entered');
+    // ======================================================
+    // STEP 6D: SELECT EVENT TYPE
+    // ======================================================
+    const eventType = masterPage.locator('#eventType');
+    await eventType
+        .getByRole('button', { name: 'Select' })
+        .click();
+    await masterPage
+        .getByRole('option', {
+            name: 'Ex',
+            exact: true
+        })
+        .click();
+    console.log('SUCCESS: Event type selected');
+    // ======================================================
+    // STEP 6E: SAVE MASTER EVENT
+    // ======================================================
+    console.log('STEP 6E: Save Master Event');
+    await masterPage
+        .locator('[data-test-id="entity-toolbar-save-button"]')
+        .click();
+    await masterPage
+        .getByRole('button', { name: 'Save', exact: true })
+        .click();
+    console.log('SUCCESS: Master Event Save clicked');
+    try {
+        await masterPage.waitForEvent('close', {
+            timeout: 5000
+        });
+    } catch {
+        console.log('Master Event popup remained open');
+    }
+    await page.bringToFront();
+    // ======================================================
+    // STEP 7: INSPECT FORCE ELEMENTS BEFORE SAVE
+    // ======================================================
+    console.log('STEP 7: Inspect Force Elements');
+    await expect(forceElementsLabel).toBeVisible();
+    const forceElementsState = await forceElementsLabel.evaluate(
+        (element) => {
+            const control =
+                element.closest('[role="tab"], [role="link"], a, button') ??
+                element;
+            const style = window.getComputedStyle(control);
+            return {
+                tag: control.tagName,
+                role: control.getAttribute('role'),
+                ariaDisabled: control.getAttribute('aria-disabled'),
+                disabledAttribute: control.hasAttribute('disabled'),
+                className: control.getAttribute('class'),
+                color: style.color,
+                opacity: style.opacity,
+                pointerEvents: style.pointerEvents
+            };
+        }
+    );
+    console.log(
+        'Force Elements before submission:',
+        forceElementsState
+    );
+    // ======================================================
+    // STEP 8: REFRESH AND SELECT MASTER EVENT
+    // ======================================================
+    console.log('STEP 8: Select Master Event');
+    await page.getByRole('button', {
+        name: /Refresh Master Event names/i
+    }).click();
+    const masterEvent = page.getByRole('combobox', {
+        name: /Master Event/i
+    });
+    await expect(masterEvent).toBeVisible({
+        timeout: 30000
+    });
+    await masterEvent.click();
+    await masterEvent.fill(masterEventName);
+    const masterOption = page.getByRole('option', {
+        name: masterEventName,
+        exact: true
+    });
+    await expect(masterOption).toBeVisible({
+        timeout: 30000
+    });
+    await masterOption.click();
+    await expect(masterEvent).toHaveValue(masterEventName);
+    console.log('SUCCESS: Master Event selected');
+    // ======================================================
+    // STEP 9: SELECT LEAD PLANNER
+    // ======================================================
+    console.log('STEP 9: Select Lead Planner');
+    await page
+        .locator(
+            '#contact [data-test-id="contact-info-select-contact-button"]'
+        )
+        .click();
+    await page
+        .getByText('MS Grant, Jack', { exact: true })
+        .click();
+    await page
+        .locator('[data-test-id="contact-selector-add-button"]')
+        .click();
+    console.log('SUCCESS: Lead Planner selected');
+    // ======================================================
+    // STEP 10: ENTER DESCRIPTION
+    // ======================================================
+    await page
+        .getByRole('textbox', {
+            name: '* Description/Executive'
+        })
+        .fill('This is a test');
+    console.log('SUCCESS: Description entered');
+    // ======================================================
+    // STEP 11: SELECT CAPABILITY ADVISORY GROUP
+    // ======================================================
+    const capabilityGroup = page.getByRole('combobox', {
+        name: '* Capability Advisory Group/'
+    });
+    await capabilityGroup.click();
+    await page
+        .getByText('Air Operations', { exact: true })
+        .click();
+    console.log('SUCCESS: Capability Advisory Group selected');
+    // ======================================================
+    // STEP 12: SELECT START DATE
+    // ======================================================
+    await page.getByRole('button', {
+        name: 'Open calendar: Start Ex'
+    }).click();
+    await page
+        .getByRole('gridcell', {
+            name: 'Wednesday, December 9,'
+        })
+        .getByText('9')
+        .click();
+    await page.getByRole('button', {
+        name: 'Apply'
+    }).click();
+    console.log('SUCCESS: Start date selected');
+    // ======================================================
+    // STEP 13: SELECT END DATE
+    // ======================================================
+    await page.getByRole('button', {
+        name: 'Open calendar: End Ex'
+    }).click();
+    await page
+        .getByRole('gridcell', {
+            name: 'Wednesday, December 23,'
+        })
+        .getByText('23')
+        .click();
+    await page.getByRole('button', {
+        name: 'Apply'
+    }).click();
+    console.log('SUCCESS: End date selected');
+    // ======================================================
+    // STEP 14: SELECT REGION
+    // ======================================================
+    const regionDropdown = page.getByRole('combobox', {
+        name: '* Region'
+    });
+    await regionDropdown
+        .getByRole('button', { name: 'Select' })
+        .click();
+    await page
+        .getByRole('listbox', {
+            name: '* Region'
+        })
+        .getByText('Asia - Pacific', { exact: true })
+        .click();
+    console.log('SUCCESS: Region selected');
+    // ======================================================
+    // STEP 15: ENTER FINANCIAL ESTIMATE
+    // ======================================================
+    await page
+        .getByRole('textbox', {
+            name: '* Initial Financial Estimate'
+        })
+        .fill('12400');
+    console.log('SUCCESS: Financial Estimate entered');
+    // ======================================================
+    // STEP 16: SELECT LOCATION
+    // ======================================================
+    const locationDropdown = page.getByRole('combobox', {
+        name: '* Location'
+    });
+    await expect(locationDropdown).toBeVisible({
+        timeout: 30000
+    });
+    await locationDropdown
+        .getByRole('button', { name: 'Select' })
+        .click();
+    const locationFilter = page.getByRole('searchbox', {
+        name: 'Filter'
+    });
+    await locationFilter.fill('CYND - OTTAWA/GATINEAU');
+    const locationOption = page.getByText(
+        'CYND - OTTAWA/GATINEAU',
+        { exact: true }
+    );
+    await expect(locationOption).toBeVisible({
+        timeout: 15000
+    });
+    await locationOption.click();
+    console.log('SUCCESS: Location selected');
+    // ======================================================
+    // STEP 17: SELECT TASKING AUTHORITY
+    // ======================================================
+    const taskingAuthority = page.locator(
+        '[data-test-id="taskingAuthorityId"]'
+    );
+    await expect(taskingAuthority).toBeVisible({
+        timeout: 30000
+    });
+    await taskingAuthority.click();
+    const rcafItem = page.getByRole('treeitem', {
+        name: 'RCAF',
+        exact: true
+    });
+    await expect(rcafItem).toBeVisible({
+        timeout: 15000
+    });
+    const rcafCheckbox = rcafItem.getByRole('checkbox');
+    if (await rcafCheckbox.count()) {
+        await rcafCheckbox.check();
+    } else {
+        await rcafItem
+            .getByText('RCAF', { exact: true })
+            .click();
+    }
+    await expect(taskingAuthority).not.toHaveAttribute(
+        'aria-invalid',
+        'true'
+    );
+    console.log('SUCCESS: Tasking Authority selected');
+    // ======================================================
+    // STEP 18: SELECT CAVEAT
+    // ======================================================
+    const caveatDropdown = page.locator(
+        '[data-test-id="caveat-dropdownlist"]'
+    );
+    await caveatDropdown
+        .getByRole('button', { name: 'Select' })
+        .click();
+    const caveatOption = page.locator(
+        '[data-test="cf1f254f-f525-5733-5727-653787e3c17e"]'
+    );
+    await expect(caveatOption).toBeVisible({
+        timeout: 30000
+    });
+    await caveatOption.click();
+    console.log('SUCCESS: Caveat selected');
+    // ======================================================
+    // STEP 19: SAVE EVENT AND MONITOR NOTIFICATIONS
+    // ======================================================
+    console.log('STEP 19: Saving Event');
+    const successToast = page
+        .locator('.toast-message')
+        .filter({
+            hasText: /Event\s+has\s+been\s+successfully\s+saved/i
+        })
+        .first();
+    // Capture short-lived notifications before clicking Save
+    await page.evaluate(() => {
+        const tracker = window as any;
+        tracker.__saveNotificationTexts = [];
+        const collectNotifications = () => {
+            document
+                .querySelectorAll('.toast-message, [role="alert"]')
+                .forEach((element) => {
+                    const text = element.textContent?.trim();
+                    if (
+                        text &&
+                        !tracker.__saveNotificationTexts.includes(text)
+                    ) {
+                        tracker.__saveNotificationTexts.push(text);
+                    }
+                });
+        };
+        collectNotifications();
+        tracker.__saveNotificationObserver =
+            new MutationObserver(collectNotifications);
+        tracker.__saveNotificationObserver.observe(
+            document.body,
+            {
+                childList: true,
+                subtree: true,
+                characterData: true
+            }
+        );
+    });
+    const successToastWait = successToast
+        .waitFor({
+            state: 'visible',
+            timeout: 30000
+        })
+        .then(() => true)
+        .catch(() => false);
+    // Click Save
+    await page
+        .locator('[data-test-id="entity-toolbar-save-button"]')
+        .click();
+    console.log('SUCCESS: Event Save clicked');
+    // ======================================================
+    // STEP 20: HANDLE SAVE CONFIRMATION
+    // ======================================================
+    const confirmationSave = page
+        .getByRole('dialog')
+        .first()
+        .getByRole('button', {
+            name: /^Save$/i
+        });
+    try {
+        await confirmationSave.waitFor({
+            state: 'visible',
+            timeout: 5000
+        });
+        await confirmationSave.click();
+        console.log('SUCCESS: Save confirmed');
+    } catch (error) {
+        if (await confirmationSave.isVisible()) {
+            throw error;
+        }
+        console.log('No save confirmation dialog appeared');
+    }
+    // ======================================================
+    // STEP 21: VERIFY SAVE RESULT
+    // ======================================================
+    console.log('STEP 21: Verifying Save result');
+    const saveSucceeded = await successToastWait;
+    const saveNotificationTexts: string[] = await page.evaluate(() => {
+        const tracker = window as any;
+        tracker.__saveNotificationObserver?.disconnect();
+        return tracker.__saveNotificationTexts ?? [];
+    });
+    const allNotifications = [
+        ...saveNotificationTexts,
+        ...await page.locator('.toast-message').allTextContents(),
+        ...await page.getByRole('alert').allTextContents()
+    ];
+    console.log('Notifications:', allNotifications);
+    const duplicateDetected = allNotifications.some(message =>
+        /This event has already been entered into RAMP/i.test(message)
+    );
+    const successDetected =
+        saveSucceeded ||
+        allNotifications.some(message =>
+            /Event\s+has\s+been\s+successfully\s+saved/i.test(message)
+        );
+    if (duplicateDetected) {
+        throw new Error(
+            'DUPLICATE EVENT: AFMIS reports that this event already exists in RAMP.'
+        );
+    }
+    if (!successDetected) {
+        throw new Error(
+            'Save could not be verified. Notifications: ' +
+            (allNotifications.join(' | ') || 'none')
+        );
+    }
+    console.log('SUCCESS: Event saved successfully');
+    // ======================================================
+    // STEP 22: VERIFY FORCE ELEMENTS IS ENABLED
+    // ======================================================
+    console.log('STEP 22: Verify Force Elements is enabled');
+    await expect(forceElementsControl).toBeVisible({
+        timeout: 15000
+    });
+    await expect(forceElementsControl).toBeEnabled({
+        timeout: 15000
+    });
+    console.log('SUCCESS: Force Elements enabled');
+    // ======================================================
+    // STEP 23: OPEN FORCE ELEMENTS
+    // ======================================================
+    await forceElementsLabel.click();
+    await expect(forceElementsGrid).toBeVisible({
+        timeout: 15000
+    });
+    console.log('SUCCESS: Force Elements opened');
+    // ======================================================
+    // END OF TEST
+    // ======================================================
+    console.log('SUCCESS: RAMP test completed');
+});
+

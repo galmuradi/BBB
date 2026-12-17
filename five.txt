@@ -1,0 +1,514 @@
+//======================================================================
+//Test case 23365 MAAP - Sanity - US26743.spec.ts
+//Date developed Dec 15, 2026
+
+//Test Case Steps
+//----------------
+//1.Prerequisite: Op/Ex changed at source (e.g., RFE).
+//2.Refresh MAAP Brief → Open Op/Ex tab.
+//Updated Op/Ex appears; old value removed.
+//Click or type here to add a step
+//========================================================================
+
+import { expect, test } from '@playwright/test';
+
+const TestData = require('./TestData.json');
+
+test('Login and access the MAAP module', async ({ page }) => {
+
+    console.log('NEW SCRIPT VERSION 2');
+
+    test.setTimeout(180000);
+
+
+    // ======================================================
+    // STEP 1: LOGIN TO AFMIS APPLICATION
+    // ======================================================
+
+    await page.goto('https://afmis-test-portal.cloud.mil.ca/login');
+
+    const spinner = page.locator('ngx-spinner .ngx-spinner-overlay');
+    await expect(spinner).toBeHidden({ timeout: 30000 });
+
+    if (!TestData.username || !TestData.password) {
+        throw new Error('Username or password is missing.');
+    }
+
+    await page
+        .locator('[data-test-id="login-info-username-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.username);
+
+    await page
+        .locator('[data-test-id="password-display-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.password);
+
+    const loginButton = page.locator('[data-test-id="login-info-submit-button"]');
+    await expect(spinner).toBeHidden({ timeout: 30000 });
+    await expect(loginButton).toBeEnabled({ timeout: 30000 });
+    await loginButton.click();
+
+    console.log('SUCCESS: Login submitted');
+
+
+    // ======================================================
+    // STEP 2: OPEN MAAP MODULE
+    // ======================================================
+
+    console.log('STEP 2: Searching for MAAP module');
+
+    const maapLink = page.getByRole('link', {
+        name: /MAAP/i
+    });
+
+    await expect(maapLink.first()).toBeVisible({
+        timeout: 30000
+    });
+
+    await maapLink.first().click({
+        timeout: 30000
+    });
+
+    console.log('SUCCESS: MAAP module clicked');
+
+
+    // ======================================================
+    // STEP 3: OPEN MAAP BRIEFS
+    // ======================================================
+
+    console.log('STEP 3: Searching for MAAP Briefs');
+
+    const maapBriefs = page.locator(
+        '[data-test="MAAP Briefs"]'
+    );
+
+    if (await maapBriefs.count() > 0) {
+
+        await expect(maapBriefs.first()).toBeVisible({
+            timeout: 30000
+        });
+
+        await maapBriefs.first().click();
+
+    } else {
+
+        const maapBriefsText = page.getByText(
+            'MAAP Briefs',
+            { exact: true }
+        );
+
+        await expect(maapBriefsText.first()).toBeVisible({
+            timeout: 30000
+        });
+
+        await maapBriefsText.first().click();
+    }
+
+    console.log('SUCCESS: MAAP Briefs opened');
+
+
+    // ======================================================
+    // STEP 4: OPEN EXISTING BRIEF
+    // ======================================================
+
+    console.log('STEP 4: Looking for XU 22 Jul');
+
+    const existingBrief = page.getByRole('link', {
+        name: /XU 22 Jul/i
+    }).first();
+
+    await expect(existingBrief).toBeVisible({
+        timeout: 30000
+    });
+
+    const [briefPage] = await Promise.all([
+
+        page.waitForEvent('popup', {
+            timeout: 30000
+        }),
+
+        existingBrief.click({
+            timeout: 30000
+        })
+
+    ]);
+
+    await briefPage.waitForLoadState('domcontentloaded');
+
+    await briefPage.bringToFront();
+
+    console.log('SUCCESS: Brief opened in new tab');
+
+
+    // ======================================================
+    // STEP 5: FIND AND CLICK MISSION AA1000531.A.1
+    // ======================================================
+
+    console.log('STEP 5: Searching for mission AA1000531.A.1');
+    console.log('STEP 5: Opening Missions section');
+
+    // Make sure the brief page is active
+    await briefPage.bringToFront();
+
+    console.log('Current brief URL:', briefPage.url());
+
+    // Locate the Missions tab
+    const missionsTab = briefPage.getByText('Missions', {
+        exact: true
+    });
+
+    // Wait for Missions tab
+    await expect(missionsTab.first()).toBeVisible({
+        timeout: 30000
+    });
+
+    // Click Missions
+    await missionsTab.first().click({
+        timeout: 30000
+    });
+
+    console.log('SUCCESS: Missions tab clicked');
+
+    // ======================================================
+    // SEARCH FOR MISSION
+    // ======================================================
+
+    console.log('Searching for mission AA1000002C');
+
+    // Locate mission using its URL structure
+    const missionLinks = briefPage.locator(
+        'a[href*="/planner/missions/"]'
+    );
+
+    // Wait for mission links to load
+    await expect(missionLinks.first()).toBeVisible({
+        timeout: 30000
+    });
+
+    // Find the specific mission
+    const targetMission = missionLinks.filter({
+        hasText: 'AA1000002C'
+    });
+
+    console.log(
+        'Matching mission links:',
+        await targetMission.count()
+    );
+
+    // Verify mission exists
+    await expect(targetMission.first()).toBeVisible({
+        timeout: 30000
+    });
+
+    // ======================================================
+    // CLICK MISSION AND HANDLE NEW TAB
+    // ======================================================
+
+    const [missionPage] = await Promise.all([
+        briefPage.waitForEvent('popup', {
+            timeout: 30000
+        }),
+
+        targetMission.first().click({
+            timeout: 30000
+        })
+    ]);
+
+    await missionPage.waitForLoadState('domcontentloaded');
+
+    await missionPage.bringToFront();
+
+    console.log('SUCCESS: Mission opened in new browser tab');
+    console.log('Mission URL:', missionPage.url());
+
+    console.log('SUCCESS: Mission selection completed');
+
+    // ======================================================
+    // STEP 6: LOCATE SAVE BUTTON
+    // ======================================================
+
+    console.log('STEP 6: Searching for Save button');
+
+    const saveLocator =
+        '[data-test-id="entity-toolbar-save-button"]';
+
+    let saveClicked = false;
+
+    // Search all open pages and frames
+    for (const currentPage of page.context().pages()) {
+
+        if (currentPage.isClosed()) {
+            continue;
+        }
+
+        console.log('Checking page:', currentPage.url());
+
+        for (const frame of currentPage.frames()) {
+
+            const saveButtons = frame.locator(saveLocator);
+
+            const count = await saveButtons.count();
+
+            for (let i = 0; i < count; i++) {
+
+                const saveButton = saveButtons.nth(i);
+
+                if (await saveButton.isVisible()) {
+
+                    await saveButton.click({
+                        timeout: 30000
+                    });
+
+                    console.log('SUCCESS: Save button clicked');
+
+                    saveClicked = true;
+
+                    break;
+                }
+            }
+
+            if (saveClicked) {
+                break;
+            }
+        }
+
+        if (saveClicked) {
+            break;
+        }
+    }
+
+    if (!saveClicked) {
+
+        console.log(
+            'WARNING: Save button not found using current locator'
+        );
+
+        throw new Error(
+            'Save button not found. Verify the active form and Save locator.'
+        );
+    }
+
+
+    // ======================================================
+    // STEP 7: OPEN ROUTINE ALERTS TAB
+    // ======================================================
+
+    await briefPage.bringToFront();
+
+    const routineAlerts = briefPage.getByText('Routine Alerts', {
+        exact: true
+    });
+
+    await expect(routineAlerts.first()).toBeVisible({ timeout: 30000 });
+    await routineAlerts.first().click();
+
+    console.log('SUCCESS: Routine Alerts opened');
+
+    // ======================================================
+// STEP 8: CLICK NEW ALERT
+// ======================================================
+
+console.log('STEP 8: Searching for New Alert');
+
+// Locate New Alert inside the correct toolbar
+const newAlertButton = briefPage
+  .locator('kendo-grid-toolbar')
+  .filter({
+    hasText: 'Alert/Standby New Alert'
+  })
+  .locator('#btnNewAlert');
+
+// Verify the button exists
+await expect(newAlertButton).toHaveCount(1, {
+  timeout: 30000
+});
+
+// Verify the button is visible
+await expect(newAlertButton).toBeVisible({
+  timeout: 30000
+});
+
+// Click New Alert
+await newAlertButton.click({
+  timeout: 30000
+});
+
+console.log('SUCCESS: New Alert clicked');
+
+    // ======================================================
+// STEP 9: CHANGE CA TO RCN
+// ======================================================
+
+console.log('STEP 9: Changing CA to RCN');
+
+// Locate the CA grid cell
+const caCell = briefPage.getByRole('gridcell', {
+  name: 'CA',
+  exact: true
+});
+
+// Verify CA cell is visible
+await expect(caCell).toBeVisible({
+  timeout: 30000
+});
+
+// Click CA cell
+await caCell.click({
+  timeout: 30000
+});
+
+console.log('SUCCESS: CA cell clicked');
+
+// Locate only the CA dropdown
+const caDropdown = briefPage
+  .getByRole('combobox')
+  .filter({ hasText: 'CA' });
+
+// Verify CA dropdown
+await expect(caDropdown).toHaveCount(1, {
+  timeout: 30000
+});
+
+await expect(caDropdown).toBeVisible({
+  timeout: 30000
+});
+
+// Click Select inside CA dropdown
+await caDropdown
+  .getByRole('button', {
+    name: 'Select',
+    exact: true
+  })
+  .click({
+    timeout: 30000
+  });
+
+console.log('SUCCESS: CA dropdown opened');
+
+// Locate RCN option
+const rcnOption = briefPage.getByText('RCN', {
+  exact: true
+});
+
+// Verify RCN option is visible
+await expect(rcnOption).toBeVisible({
+  timeout: 30000
+});
+
+// Select RCN
+await rcnOption.click({
+  timeout: 30000
+});
+
+console.log('SUCCESS: CA changed to RCN');
+
+// ======================================================
+ // STEP 10: SAVE ROUTINE ALERT
+ // ======================================================
+
+    console.log('STEP 10: Saving Routine Alert');
+
+    const routineSave = briefPage.locator(
+        '[data-test-id="entity-toolbar-save-button"]'
+    );
+
+    await expect(routineSave).toBeVisible({
+        timeout: 30000
+    });
+
+    await routineSave.click({
+        timeout: 30000
+    });
+
+    console.log('SUCCESS: Routine Alert Save clicked');
+
+
+// ======================================================
+// STEP 11: OPEN SUPPORTED DROPDOWN
+// ======================================================
+
+console.log('STEP 11: Opening Supported dropdown');
+
+// Locate only the Supported combobox
+const supportedDropdown = briefPage
+  .getByRole('combobox')
+  .filter({ hasText: 'Supported' });
+
+// Verify exactly one Supported dropdown exists
+await expect(supportedDropdown).toHaveCount(1, {
+  timeout: 30000
+});
+
+// Verify Supported dropdown is visible
+await expect(supportedDropdown).toBeVisible({
+  timeout: 30000
+});
+
+// Locate the Select button inside Supported dropdown
+const supportedSelectButton = supportedDropdown.getByRole(
+  'button',
+  {
+    name: 'Select',
+    exact: true
+  }
+);
+
+// Verify button is visible
+await expect(supportedSelectButton).toBeVisible({
+  timeout: 30000
+});
+
+// Click Supported dropdown
+await supportedSelectButton.click({
+  timeout: 30000
+});
+
+console.log('SUCCESS: Supported dropdown opened');
+    // STEP 12: SELECT SUPPORTED
+
+    const supportedOption = briefPage
+        .getByRole('region', { name: 'Options list' })
+        .getByText('Supported', { exact: true });
+
+    await expect(supportedOption).toBeVisible({
+        timeout: 30000
+    });
+
+    await supportedOption.click({ timeout: 10000 });
+
+    console.log('SUCCESS: Supported selected');
+
+
+    // STEP 13: CLICK UPDATE
+
+    const updateButton = briefPage.getByRole('button', {
+        name: 'Update',
+        exact: true
+    });
+
+    await updateButton.click({ timeout: 30000 });
+
+    console.log('SUCCESS: Update clicked');
+
+
+    // STEP 14: VERIFY GRID CELL
+
+    const statusCell = briefPage.getByRole('gridcell', {
+        name: ' ',
+        exact: true
+    });
+
+    await expect(statusCell).toBeVisible({
+        timeout: 30000
+    });
+
+    console.log('Cell styles:', await statusCell.evaluate(el => ({
+        background: getComputedStyle(el).backgroundColor,
+        color: getComputedStyle(el).color,
+        className: el.className
+    })));
+
+    console.log('SUCCESS: MAAP test completed');
+
+});
