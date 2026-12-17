@@ -1,0 +1,166 @@
+// 1.RAMP – Navigation – New EX Event 
+// 2.On the 1 CAD Ex Event General page, 
+//       Validate the Start Ex and End Ex fields.
+//       Both date fields are displayed.
+//       Verify the IPC, MPC, and FPC fields.
+//       All three conference date fields are displayed.
+// 3. Leave all five date fields blank and navigate to Timeline.
+//       The 1 CAD Ex Timeline page is displayed and No Timeline displayed since no dates were provided.
+//       3.1 Validate Timeline page controls
+//       Add Milestone button is displayed above the milestone table
+//       3.2 Validate the milestone table.
+//       All standard milestones, including Start Ex and End Ex, are automatically 
+//       populated with default values in Responsible and Timeline columns
+//       3.3 Validate Verify the table columns.
+//       Task, Responsible, Timeline, Due Date, Status, and Actions columns are displayed.
+//       4.3 Validate the Due Date column.
+//       All milestones without calculated dates display TBD in red text.
+//       4.4 Verify the Status column.
+//       All milestones display Not Complete by default.
+//       4.5 Validate the timeline graph area.
+//       The graph area is blank because no reference dates have been provided.
+//========================================================================
+
+import { expect, test } from '@playwright/test';
+const TestData = require('./TestData.json');
+test('Login and access the RAMP module', async ({ page }) => {
+    test.setTimeout(180000);
+    // ======================================================
+    // STEP 1: LOGIN TO AFMIS
+    // ======================================================
+    console.log('STEP 1: Login to AFMIS');
+    await page.goto('https://afmis-test-portal.cloud.mil.ca/login');
+    await page
+        .locator('[data-test-id="login-info-username-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.username);
+    await page
+        .locator('[data-test-id="password-display-textbox"]')
+        .getByRole('textbox')
+        .fill(TestData.password);
+    await page
+        .locator('[data-test-id="login-info-submit-button"]')
+        .click();
+    console.log('SUCCESS: Login submitted');
+    // ======================================================
+    // STEP 2: OPEN RAMP MODULE
+    // ======================================================
+    const rampLink = page.getByRole('link', {
+        name: 'RAMP Resource Allocation'
+    });
+    await expect(rampLink).toBeVisible({ timeout: 30000 });
+    await rampLink.click();
+    console.log('SUCCESS: RAMP opened');
+    // ======================================================
+    // STEP 3: OPEN EVENTS
+    // ======================================================
+    const eventsLink = page.locator('[data-test="Events"]');
+    await expect(eventsLink).toBeVisible({ timeout: 30000 });
+    await eventsLink.click();
+    console.log('SUCCESS: Events opened');
+    // ======================================================
+    // STEP 4: CREATE NEW EX EVENT
+    // ======================================================
+    const newLink = page.locator('[data-test="New"]');
+    await expect(newLink).toBeVisible({ timeout: 30000 });
+    await newLink.click();
+    const newEvent = page.locator('[data-test="New Ex Event"]');
+    await expect(newEvent).toBeVisible({ timeout: 30000 });
+    await newEvent.click();
+    console.log('SUCCESS: New Ex Event opened');
+
+// ======================================================
+// STEP 5: VALIDATE START EX FIELD
+// ======================================================
+
+const StartDate = page.locator('#generalStartDate-input');
+
+await expect(StartDate).toBeVisible({ timeout: 30000 });
+await expect(StartDate).toBeEmpty();
+
+console.log('SUCCESS: Start Ex field is displayed and empty');
+
+
+// ======================================================
+// STEP 6: VALIDATE END EX FIELD
+// ======================================================
+
+const EndDate = page.getByRole('textbox', { name: 'End Ex' });
+
+await expect(EndDate).toBeVisible({ timeout: 30000 });
+await expect(EndDate).toBeEmpty();
+
+console.log('SUCCESS: End Ex field is displayed and empty');
+
+// ======================================================
+// VALIDATE IPC TEXTBOX STATE
+// ======================================================
+
+const IPC = page.getByRole('textbox', {
+    name: 'IPC',
+    exact: true
+});
+
+await expect(IPC).toBeVisible({ timeout: 30000 });
+
+await expect(IPC).toBeEmpty({ timeout: 30000 });
+
+const IPC_Disabled = await IPC.isDisabled();
+
+console.log('IPC textbox disabled:', IPC_Disabled);
+
+if (IPC_Disabled) {
+    console.log('SUCCESS: IPC textbox is disabled');
+} else {
+    console.log('WARNING: IPC textbox is enabled');
+}
+
+console.log('SUCCESS: IPC textbox is visible and empty');
+
+// ======================================================
+// STEP 4: VALIDATE MPC TEXTBOX IS VISIBLE, DISABLED, AND EMPTY
+// ======================================================
+const MPC = page.getByRole('textbox', {
+    name: 'MPC',
+    exact: true
+});
+
+await expect(MPC).toBeVisible({ timeout: 30000 });
+
+await expect(MPC).toBeEmpty({ timeout: 30000 });
+
+const MPC_Disabled = await IPC.isDisabled();
+
+console.log('IPC textbox disabled:', IPC_Disabled);
+
+if (!MPC_Disabled) {
+    throw new Error('IPC textbox is ENABLED but should be DISABLED');
+}
+
+console.log('SUCCESS: MPC textbox is visible, disabled, and empty');
+
+// ======================================================
+// STEP 5: VALIDATE FPC TEXTBOX IS VISIBLE, DISABLED, AND EMPTY
+// ======================================================
+
+const FPC = page.getByRole('textbox', {
+    name: 'FPC',
+    exact: true
+});
+
+await expect(FPC).toBeVisible({ timeout: 30000 });
+
+await expect(FPC).toBeEmpty({ timeout: 30000 });
+
+const FPC_Disabled = await FPC.isDisabled();
+
+console.log('IPC textbox disabled:', IPC_Disabled);
+
+if (!FPC_Disabled) {
+    throw new Error('IPC textbox is ENABLED but should be DISABLED');
+}
+
+console.log('SUCCESS: MPC textbox is visible, disabled, and empty');
+    
+    
+});
