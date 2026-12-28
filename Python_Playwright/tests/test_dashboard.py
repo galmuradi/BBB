@@ -21,3 +21,4 @@ def test_dashboard(logged_in_page):
 
     # Pause to inspect the browser
     page.pause()
+Print("test change")
