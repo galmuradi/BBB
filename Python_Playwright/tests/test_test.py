@@ -4,7 +4,14 @@ from playwright.sync_api import Page, expect
 
 def test_playwright_homepage(page: Page):
     page.goto("https://playwright.dev/")
-    expect(page).to_have_title(re.compile("Playwright"))
+     Python_Playwright/tests/pytestdebug.log
+?? Python_Playwright/tests/report.html
+?? Python_Playwright/tests/screenshots/
+?? Python_Playwright/tests/test_dashboard.py
+?? Python_Playwright/tests/test_google.py
+?? Python_Playwright/tests/test_playwright_homepage.py
+?? assets/
+?? report.html(page).to_have_title(re.compile("Playwright"))
 
 
 def test_get_started(page: Page):
