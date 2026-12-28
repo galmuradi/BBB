@@ -11,3 +11,4 @@ def test_get_started(page: Page):
     page.goto("https://playwright.dev/")
     page.get_by_role("link", name="Get started").click()
     expect(page.get_by_role("heading", name="Installation")).to_be_visible()
+    Print("test change")
